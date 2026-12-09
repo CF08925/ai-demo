@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
-import { BUSINESS_CONFIG } from "@/config/business";
+import { getBusinessConfig } from "@/config/business";
 
 const rateLimitMap = new Map<string, number>();
 const MAX_MESSAGES_PER_IP = 15;
@@ -39,7 +39,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { messages } = (await req.json()) as { messages?: ChatMessage[] };
+    const { messages, client: clientKey } = (await req.json()) as {
+      messages?: ChatMessage[];
+      client?: string;
+    };
+    const business = getBusinessConfig(clientKey);
     if (!Array.isArray(messages)) {
       return NextResponse.json({ reply: "Invalid request." }, { status: 400 });
     }
@@ -62,7 +66,7 @@ export async function POST(req: NextRequest) {
       model: "gemini-3.5-flash-lite",
       contents,
       config: {
-        systemInstruction: BUSINESS_CONFIG.systemPrompt,
+        systemInstruction: business.systemPrompt,
         temperature: 0.4,
       },
     });

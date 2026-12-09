@@ -1,11 +1,37 @@
 "use client";
 
-import { useState } from "react";
-import { BUSINESS_CONFIG } from "@/config/business";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { CLIENTS, resolveClientKey, type ClientKey } from "@/config/business";
 
 type Message = { role: "user" | "assistant"; text: string };
 
 export default function Home() {
+  return (
+    <Suspense fallback={<ChatFallback />}>
+      <ClientChat />
+    </Suspense>
+  );
+}
+
+function ClientChat() {
+  const clientKey = resolveClientKey(useSearchParams().get("client"));
+  // key resets the conversation when switching clinics
+  return <Chat key={clientKey} clientKey={clientKey} />;
+}
+
+function ChatFallback() {
+  return (
+    <main className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 h-[600px] flex items-center justify-center text-sm text-slate-400">
+        Loading assistant...
+      </div>
+    </main>
+  );
+}
+
+function Chat({ clientKey }: { clientKey: ClientKey }) {
+  const BUSINESS_CONFIG = CLIENTS[clientKey];
   const [messages, setMessages] = useState<Message[]>([
     { role: "assistant", text: BUSINESS_CONFIG.welcomeMessage },
   ]);
@@ -25,7 +51,7 @@ export default function Home() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: updated }),
+        body: JSON.stringify({ messages: updated, client: clientKey }),
       });
       const data = await res.json();
       setMessages([...updated, { role: "assistant", text: data.reply }]);
